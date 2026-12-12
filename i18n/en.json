@@ -1,6 +1,6 @@
 {
-  "title": "Lecoo Pro 14",
-  "tooltip": "Lecoo Pro 14: fans, charge, power",
+  "title": "Lenovo Lecoo Pro 14",
+  "tooltip": "Lenovo Lecoo Pro 14: fans, charge, power",
   "thermals": "Temperatures",
   "cooling": "Cooling",
   "battery": "Battery and charge",
@@ -58,5 +58,9 @@
   "autoBoostLabel": "Auto %1 °C",
   "chargerAc": "On AC",
   "osdAutoBoostOn": "Fan guard on: full at %1 °C",
-  "osdAutoBoostOff": "Fan guard off"
+  "osdAutoBoostOff": "Fan guard off",
+  "titleWithBoard": "Lenovo Lecoo Pro 14 (%1)",
+  "titleOtherBoard": "Lenovo Lecoo (%1)",
+  "apuPower": "APU %1 W",
+  "kbdLabelAutoOff": "Keyboard · Low turns off after 30 s"
 }

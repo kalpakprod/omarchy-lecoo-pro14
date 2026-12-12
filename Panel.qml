@@ -57,6 +57,12 @@ Panel {
     return autoBoost ? strings.t("statusGuard") : strings.t("guardOff")
   }
 
+  readonly property string titleText: {
+    var code = Model.boardCode(st)
+    if (!code) return strings.t("title")
+    return /^N155/.test(code) ? strings.t("titleWithBoard").arg(code) : strings.t("titleOtherBoard").arg(code)
+  }
+
   readonly property string chargerText: {
     if (st.ac === false) return strings.t("chargerNone")
     if (st.charger_w === undefined) return st.ac === true ? strings.t("chargerAc") : ""
@@ -354,7 +360,7 @@ Panel {
 
             Text {
               textFormat: Text.PlainText
-              text: strings.t("title")
+              text: root.titleText
               color: root.fg
               font.family: root.fontFamily
               font.pixelSize: Style.font.title
@@ -364,7 +370,12 @@ Panel {
             }
             Text {
               textFormat: Text.PlainText
-              text: root.chargerText + (root.st.sock_w !== undefined ? " · " + Commons.I18n.formatNumber(root.st.sock_w, 0) + " W" : "")
+              text: {
+                var parts = []
+                if (root.chargerText) parts.push(root.chargerText)
+                if (root.st.sock_w !== undefined) parts.push(strings.t("apuPower").arg(Commons.I18n.formatNumber(root.st.sock_w, 0)))
+                return parts.join(" · ")
+              }
               color: root.st.charger_w !== undefined && root.st.charger_w < 100 && root.st.ac ? Commons.Color.warning : root.dim
               font.family: root.fontFamily
               font.pixelSize: Style.font.bodySmall
@@ -627,7 +638,7 @@ Panel {
             labels: [strings.t("kbdOff"), strings.t("kbdLow"), strings.t("kbdMedium"), strings.t("kbdHigh")]
             current: root.kbdIdNow
             rowId: "kbd"
-            caption: strings.t("kbdLabel")
+            caption: Model.hasLowAutoOff(root.st) ? strings.t("kbdLabelAutoOff") : strings.t("kbdLabel")
             onPicked: function(id) { root.setKbd(id) }
           }
           Pills {

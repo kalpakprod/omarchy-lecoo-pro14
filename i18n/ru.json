@@ -1,6 +1,6 @@
 {
-  "title": "Lecoo Pro 14",
-  "tooltip": "Lecoo Pro 14: вентиляторы, заряд, питание",
+  "title": "Lenovo Lecoo Pro 14",
+  "tooltip": "Lenovo Lecoo Pro 14: вентиляторы, заряд, питание",
   "thermals": "Температуры",
   "cooling": "Охлаждение",
   "battery": "Батарея и заряд",
@@ -60,5 +60,9 @@
   "autoBoostLabel": "Авто %1 °C",
   "chargerAc": "От сети",
   "osdAutoBoostOn": "Защита вентиляторов: максимум с %1 °C",
-  "osdAutoBoostOff": "Защита вентиляторов выключена"
+  "osdAutoBoostOff": "Защита вентиляторов выключена",
+  "titleWithBoard": "Lenovo Lecoo Pro 14 (%1)",
+  "titleOtherBoard": "Lenovo Lecoo (%1)",
+  "apuPower": "APU %1 Вт",
+  "kbdLabelAutoOff": "Клавиатура · «Слабо» гаснет через 30 с"
 }

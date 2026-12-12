@@ -111,3 +111,15 @@ function stepAutoBoost(boosted, coolSinceMs, nowMs, cpu, vrm, cpuOn, vrmOn, hold
   if (nowMs - since >= holdMs) return { boosted: false, coolSinceMs: 0, action: "auto" }
   return { boosted: true, coolSinceMs: since, action: "" }
 }
+
+// Short board code from the DMI board name ("N155A Motherboard" -> "N155A").
+function boardCode(s) {
+  var m = /^(N\d+[A-Z0-9]*)/.exec(String((s && s.board) || ""))
+  return m ? m[1] : ""
+}
+
+// On these boards the EC turns the "Low" backlight level off after 30 s without a key press.
+function hasLowAutoOff(s) {
+  var c = boardCode(s)
+  return c === "N155A" || c === "N155C"
+}

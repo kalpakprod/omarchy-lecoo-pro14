@@ -1,4 +1,4 @@
-# Lecoo Pro 14 for Omarchy
+# Lenovo Lecoo Pro 14 for Omarchy
 
 Bar widget and keyboard-driven panel for the **Lenovo Lecoo Pro 14** (board N155A, also N155C / N155D) on [Omarchy](https://omarchy.org). It drives the laptop through [Lecoo Control Center](https://github.com/LaVashikk/Lecoo-Control-Center) and reads standard Linux sensors; nothing else runs in the background.
 
@@ -10,8 +10,11 @@ Bar widget and keyboard-driven panel for the **Lenovo Lecoo Pro 14** (board N155
 - **Fans**: Auto, Full or Manual (duty up to 165). Turbo (220) is left out on purpose: it wears the bearings.
 - **Fan guard**: when the CPU reaches 90 °C (on N155A also when the power-zone sensor reaches 76 °C) the fans go to full, and return to auto after 30 s below 80 °C / 71 °C. One switch in the panel; thresholds are settings. It never touches the fans while the laptop is cool.
 - **Live temperatures**: CPU, power zone (VRM, N155A), memory (SPD hubs), battery, both fan speeds, charger wattage (a 95 W reading means the charger is limited by a hub), package power.
+- **Header**: model with board code, e.g. `Lenovo Lecoo Pro 14 (N155A)`, charger wattage and live `APU` package power (PPT, not the TDP ceiling).
 - **Power profile** (Silent / Default / Performance), **keyboard backlight**, **rear LED ring**.
 - Full keyboard control (`j/k/h/l`, arrows, Enter, Esc), on-screen toasts for the hotkeys below.
+
+Keyboard backlight on N155A/N155C: the EC turns **Low** off after 30 s without a key press on the built-in keyboard; **Med** and **High** stay on.
 
 Sensors a board does not have are simply not shown.
 
@@ -67,6 +70,8 @@ License: MIT.
 - Вентиляторы: «Авто», «Максимум», вручную (до 165). Режима «турбо» нет, он изнашивает подшипники.
 - Защита вентиляторов: с 90 °C на процессоре (на N155A ещё с 76 °C на силовой части) обороты уходят на максимум и возвращаются через 30 секунд ниже 80 / 71 °C. Включается одним переключателем в панели, пока ноутбук холодный, вентиляторы не трогает.
 - Температуры процессора, силовой части, памяти и батареи, обороты, мощность зарядки (95 Вт значит, что зарядку режет хаб).
+- Шапка: модель с кодом платы и текущая мощность процессора (APU, не паспортный TDP).
+- Подсветка клавиатуры на N155A/N155C: уровень «Слабо» контроллер гасит через 30 с без нажатий, «Средне» и «Ярко» горят постоянно.
 - Профиль питания, подсветка клавиатуры, кольцо кнопки питания.
 
 Установка:

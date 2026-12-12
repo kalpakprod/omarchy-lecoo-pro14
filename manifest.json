@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "id": "kalpakprod.lecoo-pro14",
-  "name": "Lecoo Pro 14",
-  "version": "1.0.0",
+  "name": "Lenovo Lecoo Pro 14",
+  "version": "1.0.1",
   "author": "kalpakprod",
   "license": "MIT",
   "homepage": "https://github.com/kalpakprod/omarchy-lecoo-pro14",
@@ -12,7 +12,7 @@
     "barWidget": "Panel.qml"
   },
   "barWidget": {
-    "displayName": "Lecoo Pro 14",
+    "displayName": "Lenovo Lecoo Pro 14",
     "description": "Charge limit, fans with a 90 °C guard, power profile, backlight and CPU, power-zone, memory and battery temperatures.",
     "category": "System",
     "allowMultiple": false,

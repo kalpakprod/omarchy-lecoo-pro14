@@ -181,6 +181,11 @@ class Model(unittest.TestCase):
         js = "console.log(JSON.stringify([stepAutoBoost(false,0,0,95,undefined,90,76,30000).action, stepAutoBoost(true,1,40000,70,undefined,90,76,30000).action]))"
         self.assertEqual(node(js), ["full", "auto"])
 
+    def test_board_code_and_low_auto_off(self):
+        js = ("console.log(JSON.stringify([boardCode({board:'N155A Motherboard'}),boardCode({board:'N161A Motherboard'}),boardCode({}),"
+              "hasLowAutoOff({board:'N155A Motherboard'}),hasLowAutoOff({board:'N155C'}),hasLowAutoOff({board:'N155D'}),hasLowAutoOff({board:'N161A'})]))")
+        self.assertEqual(node(js), ["N155A", "N161A", "", True, True, False, False])
+
 
 if __name__ == "__main__":
     unittest.main()
