@@ -27,14 +27,16 @@ Panel {
   property var st: ({ daemon_ok: true })
   readonly property bool showLabel: setting("showLabel", false) === true
 
-  // Fans go to full from these temperatures and come back after 30 s well below them.
+  // Fans go to full only on sustained overheating (6 s CPU / 4 s VRM, immediate emergency)
+  // and return to auto after 8 s cool below the lower thresholds.
   readonly property bool autoBoost: setting("autoBoost", true) === true
-  readonly property int boostCpuC: Model.clamp(setting("autoBoostCpuC", 90), 75, 100)
-  readonly property int boostVrmC: Model.clamp(setting("autoBoostVrmC", 76), 65, 85)
-  property bool boostEngaged: false
-  property double boostCoolSince: 0
+  readonly property int boostCpuC: Model.clamp(setting("autoBoostCpuC", 95), 75, 100)
+  readonly property int boostVrmC: Model.clamp(setting("autoBoostVrmC", 78), 65, 85)
+  property var boostState: Model.resetBoostState()
+  readonly property bool boostEngaged: root.boostState.boosted === true
+  property bool userPinnedFans: false
 
-  readonly property int band: Model.band(st.cpu_t, st.vrm_t)
+  readonly property int band: Model.band(st.cpu_t, st.vrm_t, boostCpuC, boostVrmC)
   readonly property string fanId: Model.fanModeId(st)
   readonly property string chargeId: Model.chargePresetId(st)
   readonly property string powerIdNow: Model.powerId(st)
@@ -50,10 +52,10 @@ Panel {
     if (st.daemon_ok === false) return strings.t("statusOffline")
     if (band === 2) return strings.t("statusHot")
     if (boostEngaged) return strings.t("statusBoost")
+    if (st.ac === false) return strings.t("statusDischarging")
     if (st.charge === "Preserve" && st.pct !== undefined && st.charge_max !== undefined && st.pct >= st.charge_max - 1)
       return strings.t("statusHolding").arg(Commons.I18n.formatNumber(st.charge_max))
     if (charging) return strings.t("statusCharging").arg(Commons.I18n.formatNumber(st.charge === "Preserve" ? st.charge_max : 100))
-    if (st.ac === false) return strings.t("statusDischarging")
     return autoBoost ? strings.t("statusGuard") : strings.t("guardOff")
   }
 
@@ -120,7 +122,10 @@ Panel {
   function patch(changes) {
     var copy = {}
     for (var k in st) copy[k] = st[k]
-    for (var c in changes) copy[c] = changes[c]
+    for (var c in changes) {
+      if (changes[c] === undefined) delete copy[c]
+      else copy[c] = changes[c]
+    }
     st = copy
   }
 
@@ -129,25 +134,44 @@ Panel {
     osdProc.running = true
   }
 
+  function cancelDutyDebounce() {
+    dutyDebounce.stop()
+    pendingDuty = -1
+  }
+
+  function applyBoostAction(mode) {
+    cancelDutyDebounce()
+    var tag = mode === "full" ? "Full" : "Auto"
+    patch({ fan_cpu: tag, fan_gpu: tag, fan_cpu_duty: undefined, fan_gpu_duty: undefined })
+    run([ctrl, "fan", "both", mode])
+  }
+
   function setFans(mode) {
+    cancelDutyDebounce()
+    boostState = Model.resetBoostState()
     if (mode === "custom") {
-      var duty = Model.fanDuty(st)
-      patch({ fan_cpu: "Custom", fan_gpu: "Custom", fan_cpu_duty: duty })
+      userPinnedFans = true
+      var duty = Model.clampManualDuty(Model.fanDuty(st))
+      patch({ fan_cpu: "Custom", fan_gpu: "Custom", fan_cpu_duty: duty, fan_gpu_duty: duty })
       run([ctrl, "fan", "both", "custom", String(duty)])
     } else {
-      patch({ fan_cpu: mode === "full" ? "Full" : "Auto", fan_gpu: mode === "full" ? "Full" : "Auto" })
+      userPinnedFans = (mode === "full")
+      var tag = mode === "full" ? "Full" : "Auto"
+      patch({ fan_cpu: tag, fan_gpu: tag, fan_cpu_duty: undefined, fan_gpu_duty: undefined })
       run([ctrl, "fan", "both", mode])
     }
   }
 
   property int pendingDuty: -1
   function nudgeDuty(delta) {
-    var duty = Math.round(Model.clamp(Model.fanDuty(st) + delta, 0, 165) / 5) * 5
-    previewDuty(duty)
+    previewDuty(Model.clampManualDuty(Model.fanDuty(st) + delta))
   }
   function previewDuty(duty) {
-    pendingDuty = duty
-    patch({ fan_cpu: "Custom", fan_gpu: "Custom", fan_cpu_duty: duty })
+    var d = Model.clampManualDuty(duty)
+    userPinnedFans = true
+    boostState = Model.resetBoostState()
+    pendingDuty = d
+    patch({ fan_cpu: "Custom", fan_gpu: "Custom", fan_cpu_duty: d, fan_gpu_duty: d })
     dutyDebounce.restart()
   }
 
@@ -212,23 +236,43 @@ Panel {
   function toggleAutoBoost() {
     var on = !autoBoost
     saveSetting("autoBoost", on)
-    if (!on && boostEngaged) { boostEngaged = false; boostCoolSince = 0; setFans("auto") }
+    if (!on && boostEngaged) {
+      boostState = Model.resetBoostState()
+      userPinnedFans = false
+      applyBoostAction("auto")
+    }
+    syncWatchMode()
     osd("\u{F0210}", strings.t(on ? "osdAutoBoostOn" : "osdAutoBoostOff").arg(Commons.I18n.formatNumber(boostCpuC)))
   }
 
   function runAutoBoost() {
     if (!autoBoost || st.daemon_ok === false || st.cpu_t === undefined) return
-    var r = Model.stepAutoBoost(boostEngaged, boostCoolSince, Date.now(), st.cpu_t, st.vrm_t, boostCpuC, boostVrmC, 30000)
-    boostEngaged = r.boosted
-    boostCoolSince = r.coolSinceMs
-    if (r.action === "full") setFans("full")
-    else if (r.action === "auto") setFans("auto")
+    var r = Model.stepAutoBoost(boostState, Date.now(), st.cpu_t, st.vrm_t, fanId, userPinnedFans, {
+      cpuOn: boostCpuC,
+      vrmOn: boostVrmC,
+      cpuHotMs: 6000,
+      vrmHotMs: 4000,
+      coolHoldMs: 8000
+    })
+    boostState = r
+    if (r.action === "full" || r.action === "auto") applyBoostAction(r.action)
+  }
+
+  function syncWatchMode() {
+    if (!watchProc.running) return
+    watchProc.write(root.opened ? "open\n" : (root.autoBoost ? "closed_fast\n" : "closed_slow\n"))
   }
 
   function refresh() {
-    if (stateProc.running) return
-    stateProc.command = opened ? [stateScript] : [stateScript, "--fast"]
-    stateProc.running = true
+    if (watchProc.running) watchProc.write("poll\n")
+    else watchProc.running = true
+  }
+
+  function onStateLine(text) {
+    if (root.queue.length > 0 || actionProc.running || dutyDebounce.running) return
+    var fresh = Model.parseState(text)
+    root.st = Model.mergeState(root.st, fresh)
+    root.runAutoBoost()
   }
 
   ShellIpc {
@@ -247,39 +291,44 @@ Panel {
 
   function togglePercentage() { saveSetting("showLabel", !root.showLabel) }
 
-  Component.onCompleted: refresh()
   onOpenedChanged: {
-    if (opened) { cursorRow = 0; cursorCol = 0; cursorActive = false; refresh() }
+    if (opened) { cursorRow = 0; cursorCol = 0; cursorActive = false }
+    syncWatchMode()
   }
+  onAutoBoostChanged: syncWatchMode()
 
   Component.onDestruction: {
+    watchRestartTimer.stop()
+    watchProc.running = false
     if (boostEngaged) Quickshell.execDetached([ctrl, "fan", "both", "auto"])
   }
 
-  Timer { interval: 2000; running: root.opened; repeat: true; onTriggered: root.refresh() }
-  Timer { interval: root.autoBoost ? 3000 : 15000; running: !root.opened; repeat: true; onTriggered: root.refresh() }
+  Timer {
+    id: watchRestartTimer
+    interval: 2000
+    onTriggered: if (!watchProc.running) watchProc.running = true
+  }
   Timer {
     id: dutyDebounce
     interval: 180
-    onTriggered: if (root.pendingDuty >= 0) root.run([root.ctrl, "fan", "both", "custom", String(root.pendingDuty)])
+    onTriggered: {
+      if (root.pendingDuty >= 0) {
+        var d = root.pendingDuty
+        root.pendingDuty = -1
+        root.run([root.ctrl, "fan", "both", "custom", String(d)])
+      }
+    }
   }
 
   Process {
-    id: stateProc
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: {
-        if (root.queue.length > 0 || actionProc.running || dutyDebounce.running) return
-        var fresh = Model.parseState(text)
-        if (fresh.daemon_ok) {
-          var merged = {}
-          for (var k in root.st) merged[k] = root.st[k]
-          for (var f in fresh) merged[f] = fresh[f]
-          fresh = merged
-        }
-        root.st = fresh
-        root.runAutoBoost()
-      }
+    id: watchProc
+    command: [root.stateScript, "--watch"]
+    running: true
+    stdinEnabled: true
+    onRunningChanged: if (running) root.syncWatchMode()
+    onExited: watchRestartTimer.restart()
+    stdout: SplitParser {
+      onRead: function(line) { root.onStateLine(line) }
     }
   }
 
@@ -416,9 +465,9 @@ Panel {
           columnSpacing: Style.space(20)
           rowSpacing: Style.space(10)
 
-          Meter { width: (parent.width - parent.columnSpacing) / 2; label: strings.t("cpu"); value: root.deg(root.st.cpu_t); percent: root.st.cpu_t === undefined ? -1 : root.st.cpu_t; tint: root.st.cpu_t >= 90 ? Commons.Color.urgent : (root.st.cpu_t >= 85 ? Commons.Color.warning : root.fg) }
+          Meter { width: (parent.width - parent.columnSpacing) / 2; label: strings.t("cpu"); value: root.deg(root.st.cpu_t); percent: root.st.cpu_t === undefined ? -1 : root.st.cpu_t; tint: root.st.cpu_t >= root.boostCpuC ? Commons.Color.urgent : (root.st.cpu_t >= root.boostCpuC - 5 ? Commons.Color.warning : root.fg) }
           Meter { visible: root.st.vrm_t === undefined && root.st.sys_t !== undefined; width: (parent.width - parent.columnSpacing) / 2; label: strings.t("sysTemp"); value: root.deg(root.st.sys_t); percent: root.st.sys_t === undefined ? -1 : root.st.sys_t / 85 * 100; tint: root.fg }
-          Meter { visible: root.st.vrm_t !== undefined; width: (parent.width - parent.columnSpacing) / 2; label: strings.t("vrm"); value: root.deg(root.st.vrm_t); percent: root.st.vrm_t === undefined ? -1 : root.st.vrm_t / 85 * 100; tint: root.st.vrm_t >= 81 ? Commons.Color.urgent : (root.st.vrm_t >= 76 ? Commons.Color.warning : root.fg) }
+          Meter { visible: root.st.vrm_t !== undefined; width: (parent.width - parent.columnSpacing) / 2; label: strings.t("vrm"); value: root.deg(root.st.vrm_t); percent: root.st.vrm_t === undefined ? -1 : root.st.vrm_t / 85 * 100; tint: root.st.vrm_t >= 81 ? Commons.Color.urgent : (root.st.vrm_t >= root.boostVrmC ? Commons.Color.warning : root.fg) }
           Meter { visible: root.st.ram_t !== undefined; width: (parent.width - parent.columnSpacing) / 2; label: strings.t("ram"); value: root.st.ram_t ? root.deg(Math.max(root.st.ram_t[0], root.st.ram_t[1])) : "–"; percent: root.st.ram_t ? Math.max(root.st.ram_t[0], root.st.ram_t[1]) / 85 * 100 : -1; tint: root.fg }
           Meter { visible: root.st.bat_t !== undefined; width: (parent.width - parent.columnSpacing) / 2; label: strings.t("batteryTemp"); value: root.deg(root.st.bat_t); percent: root.st.bat_t === undefined ? -1 : root.st.bat_t / 60 * 100; tint: root.fg }
           Meter { visible: root.st.fan_rpm !== undefined; width: (parent.width - parent.columnSpacing) / 2; label: strings.t("cpuFan"); value: root.st.fan_rpm ? Commons.I18n.formatNumber(root.st.fan_rpm[0]) : "–"; percent: root.st.fan_rpm ? root.st.fan_rpm[0] / 66 : -1; tint: root.fg }
@@ -496,12 +545,12 @@ Panel {
                 id: dutySlider
                 bar: root.bar
                 width: parent.width - dutyText.implicitWidth - parent.spacing
-                minimum: 0
+                minimum: 40
                 maximum: 165
                 step: 5
                 integer: true
-                value: Model.fanDuty(root.st)
-                onMoved: function(v) { root.previewDuty(Math.round(v)) }
+                value: Model.clampManualDuty(Model.fanDuty(root.st))
+                onMoved: function(v) { root.previewDuty(v) }
               }
               Text {
                 id: dutyText

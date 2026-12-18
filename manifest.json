@@ -2,31 +2,31 @@
   "schemaVersion": 1,
   "id": "kalpakprod.lecoo-pro14",
   "name": "Lenovo Lecoo Pro 14",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "author": "kalpakprod",
   "license": "MIT",
   "homepage": "https://github.com/kalpakprod/omarchy-lecoo-pro14",
-  "description": "Charge limit, fans with a built-in 90 °C guard, power profile, lighting and live temperatures for the Lecoo Pro 14, through Lecoo Control Center.",
+  "description": "Charge limit, fans with a built-in 95 °C guard, power profile, lighting and live temperatures for the Lecoo Pro 14, through Lecoo Control Center.",
   "kinds": ["bar-widget"],
   "entryPoints": {
     "barWidget": "Panel.qml"
   },
   "barWidget": {
     "displayName": "Lenovo Lecoo Pro 14",
-    "description": "Charge limit, fans with a 90 °C guard, power profile, backlight and CPU, power-zone, memory and battery temperatures.",
+    "description": "Charge limit, fans with a 95 °C guard, power profile, backlight and CPU, power-zone, memory and battery temperatures.",
     "category": "System",
     "allowMultiple": false,
     "defaultSection": "right",
     "defaults": {
       "showLabel": false,
       "autoBoost": true,
-      "autoBoostCpuC": 90,
-      "autoBoostVrmC": 76
+      "autoBoostCpuC": 95,
+      "autoBoostVrmC": 78
     },
     "schema": [
       { "key": "autoBoost", "type": "boolean", "label": "Fan guard: full speed when hot", "defaultValue": true },
-      { "key": "autoBoostCpuC", "type": "integer", "label": "Guard: CPU temperature (°C)", "min": 75, "max": 100, "step": 1, "defaultValue": 90 },
-      { "key": "autoBoostVrmC", "type": "integer", "label": "Guard: power-zone temperature (°C, N155A)", "min": 65, "max": 85, "step": 1, "defaultValue": 76 },
+      { "key": "autoBoostCpuC", "type": "integer", "label": "Guard: CPU temperature (°C)", "min": 75, "max": 100, "step": 1, "defaultValue": 95 },
+      { "key": "autoBoostVrmC", "type": "integer", "label": "Guard: power-zone temperature (°C, N155A)", "min": 65, "max": 85, "step": 1, "defaultValue": 78 },
       { "key": "showLabel", "type": "boolean", "label": "Show a value next to the bar icon", "defaultValue": false }
     ]
   }

@@ -7,9 +7,9 @@ Bar widget and keyboard-driven panel for the **Lenovo Lecoo Pro 14** (board N155
 ## What it does
 
 - **Charge limit**: 40–50 %, 55–60 %, 70–80 % or 100 %, with the limit marked on the battery bar, plus health, cycles, Wh and time left.
-- **Fans**: Auto, Full or Manual (duty up to 165). Turbo (220) is left out on purpose: it wears the bearings.
-- **Fan guard**: when the CPU reaches 90 °C (on N155A also when the power-zone sensor reaches 76 °C) the fans go to full, and return to auto after 30 s below 80 °C / 71 °C. One switch in the panel; thresholds are settings. It never touches the fans while the laptop is cool.
-- **Live temperatures**: CPU, power zone (VRM, N155A), memory (SPD hubs), battery, both fan speeds, charger wattage (a 95 W reading means the charger is limited by a hub), package power.
+- **Fans**: Auto, Full or Manual (duty 40–165, step 5). Turbo (220) is left out on purpose: it wears the bearings.
+- **Fan guard**: stays in Auto normally and engages Full only on sustained overheating — CPU ≥ 95 °C for 6 s (on N155A also power zone ≥ 78 °C for 4 s; immediate on emergency CPU ≥ 99 °C or power zone ≥ 81 °C) — returning to Auto after 8 s below 87 °C / 74 °C. One switch in the panel; thresholds are settings. Never overrides an explicit Manual or Full choice.
+- **Live temperatures**: reads straight from the daemon's local IPC socket on a persistent connection (zero extra `daemon_state.bin` disk writes) — CPU, power zone (VRM, N155A), memory (SPD hubs), battery, both fan speeds, charger wattage (a 95 W reading means the charger is limited by a hub), package power.
 - **Header**: model with board code, e.g. `Lenovo Lecoo Pro 14 (N155A)`, charger wattage and live `APU` package power (PPT, not the TDP ceiling).
 - **Power profile** (Silent / Default / Performance), **keyboard backlight**, **rear LED ring**.
 - Full keyboard control (`j/k/h/l`, arrows, Enter, Esc), on-screen toasts for the hotkeys below.
